@@ -1,0 +1,71 @@
+day_name,Province,viewers,view_records,total_seconds
+Fri,Gauteng,423,558,327494
+Fri,Western Cape,229,328,159677
+Fri,Kwazulu Natal,125,166,120791
+Fri,Eastern Cape,96,145,76369
+Fri,Mpumalanga,107,142,69173
+Fri,North West,49,62,39523
+Fri,Limpopo,83,109,38305
+Fri,Free State,34,45,30627
+Fri,Northern Cape,27,44,21787
+Fri,None,35,41,12291
+Mon,Gauteng,283,355,122570
+Mon,Western Cape,151,176,94671
+Mon,Kwazulu Natal,66,83,48029
+Mon,Mpumalanga,89,113,47999
+Mon,Eastern Cape,39,52,27077
+Mon,Free State,26,34,25698
+Mon,Limpopo,48,61,23365
+Mon,North West,30,37,18843
+Mon,None,28,31,8651
+Mon,Northern Cape,20,31,6624
+Sat,Gauteng,432,591,395913
+Sat,Western Cape,261,358,283107
+Sat,Kwazulu Natal,110,146,91760
+Sat,Eastern Cape,89,123,88749
+Sat,Mpumalanga,112,151,62033
+Sat,Limpopo,88,110,59631
+Sat,Free State,39,45,34559
+Sat,North West,41,53,29254
+Sat,None,41,49,16749
+Sat,Northern Cape,19,29,15059
+Sun,Gauteng,368,492,252964
+Sun,Western Cape,208,273,134439
+Sun,Kwazulu Natal,127,161,82430
+Sun,Eastern Cape,62,84,65573
+Sun,Limpopo,66,92,39630
+Sun,Mpumalanga,110,140,36558
+Sun,None,31,36,33523
+Sun,North West,42,55,20080
+Sun,Free State,31,40,14189
+Sun,Northern Cape,20,24,3837
+Thu,Gauteng,435,557,285042
+Thu,Western Cape,216,271,181247
+Thu,Mpumalanga,97,126,114325
+Thu,Kwazulu Natal,123,151,79121
+Thu,Limpopo,94,124,65012
+Thu,Eastern Cape,71,95,45663
+Thu,Free State,35,47,27150
+Thu,North West,35,45,19322
+Thu,None,21,23,11023
+Thu,Northern Cape,22,31,9917
+Tue,Gauteng,394,508,285566
+Tue,Western Cape,175,221,130668
+Tue,Kwazulu Natal,117,143,77579
+Tue,Limpopo,72,92,53507
+Tue,Eastern Cape,70,99,50139
+Tue,Mpumalanga,90,113,49258
+Tue,Free State,35,43,30125
+Tue,Northern Cape,19,31,20844
+Tue,North West,28,37,12818
+Tue,None,25,34,8263
+Wed,Gauteng,437,591,323478
+Wed,Western Cape,176,218,97378
+Wed,Limpopo,128,175,97345
+Wed,Mpumalanga,109,132,91240
+Wed,Kwazulu Natal,124,151,69894
+Wed,Eastern Cape,71,90,60685
+Wed,None,42,49,40015
+Wed,Free State,32,38,26282
+Wed,Northern Cape,24,40,21546
+Wed,North West,48,55,16720
