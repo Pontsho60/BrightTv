@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrightTV — Viewership & Engagement Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { background-color: #0b1120; color: #e2e8f0; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 0.75rem; }
+    .heat-cell { transition: transform 0.15s ease; }
+    .heat-cell:hover { transform: scale(1.03); outline: 1px solid #38bdf8; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-6">
+  <div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Header & Filters -->
+    <header class="card p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 font-bold text-white shadow">BT</span>
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold text-white tracking-tight">BrightTV Viewership Dashboard</h1>
+            <p class="text-xs text-slate-400">Provincial & Day-of-Week Audience Engagement Analytics (70 Records)</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Day Filter</label>
+          <select id="dayFilter" class="bg-slate-800 border border-slate-700 text-sm text-white rounded-lg px-3 py-1.5 focus:outline-none focus:border-sky-500">
+            <option value="ALL">All Days (Mon–Sun)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Province Filter</label>
+          <select id="provinceFilter" class="bg-slate-800 border border-slate-700 text-sm text-white rounded-lg px-3 py-1.5 focus:outline-none focus:border-sky-500">
+            <option value="ALL">All Provinces</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Heatmap Metric</label>
+          <select id="heatmapMetric" class="bg-slate-800 border border-slate-700 text-sm text-white rounded-lg px-3 py-1.5 focus:outline-none focus:border-sky-500">
+            <option value="hours">Watch Hours</option>
+            <option value="viewers">Viewers</option>
+            <option value="view_records">View Records</option>
+            <option value="avg_min_viewer">Avg Min / Viewer</option>
+          </select>
+        </div>
+        <div class="self-end">
+          <button id="resetBtn" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-slate-200 px-3 py-2 rounded-lg transition">
+            Reset Filters
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="card p-4">
+        <p class="text-xs text-slate-400 uppercase tracking-wider">Total Watch Time</p>
+        <p id="kpiHours" class="text-2xl font-bold text-sky-400 mt-1">—</p>
+        <p id="kpiSeconds" class="text-xs text-slate-500 mt-1">—</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-xs text-slate-400 uppercase tracking-wider">Viewer-Days</p>
+        <p id="kpiViewers" class="text-2xl font-bold text-emerald-400 mt-1">—</p>
+        <p id="kpiTopDay" class="text-xs text-slate-500 mt-1">—</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-xs text-slate-400 uppercase tracking-wider">View Records</p>
+        <p id="kpiRecords" class="text-2xl font-bold text-indigo-400 mt-1">—</p>
+        <p id="kpiRecPerViewer" class="text-xs text-slate-500 mt-1">—</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-xs text-slate-400 uppercase tracking-wider">Avg Min / Viewer</p>
+        <p id="kpiAvgViewer" class="text-2xl font-bold text-amber-400 mt-1">—</p>
+        <p class="text-xs text-slate-500 mt-1">Watch depth per user</p>
+      </div>
+      <div class="card p-4 col-span-2 lg:col-span-1">
+        <p class="text-xs text-slate-400 uppercase tracking-wider">Avg Min / Record</p>
+        <p id="kpiAvgRecord" class="text-2xl font-bold text-rose-400 mt-1">—</p>
+        <p class="text-xs text-slate-500 mt-1">Avg session duration</p>
+      </div>
+    </section>
+
+    <!-- Primary Charts Row -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-white">Daily Trend: Watch Hours vs. Viewers</h2>
+          <span class="text-xs text-slate-400">Mon → Sun</span>
+        </div>
+        <div class="h-72">
+          <canvas id="dailyChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-white">Provincial Watch Hours & Share</h2>
+          <span class="text-xs text-slate-400">Sorted by Watch Time</span>
+        </div>
+        <div class="h-72">
+          <canvas id="provinceChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Engagement Depth & Insights Row -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="card p-5 lg:col-span-2">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-white">Engagement Depth: Avg Minutes per Viewer vs. Sessions/Viewer</h2>
+          <span class="text-xs text-slate-400">By Province</span>
+        </div>
+        <div class="h-72">
+          <canvas id="engagementChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card p-5 flex flex-col justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-white mb-3">Executive Insights</h2>
+          <ul class="space-y-3 text-xs text-slate-300 leading-relaxed">
+            <li class="p-2.5 rounded-lg bg-slate-800/70 border-l-2 border-sky-400">
+              <strong class="text-white">Saturday Peak:</strong> Drives 19.6% of weekly watch time (299.1 hrs) and highest depth (14.57 min/viewer).
+            </li>
+            <li class="p-2.5 rounded-lg bg-slate-800/70 border-l-2 border-emerald-400">
+              <strong class="text-white">Top 2 Concentration:</strong> Gauteng (36.4%) + Western Cape (19.7%) represent 56.1% of total watch hours.
+            </li>
+            <li class="p-2.5 rounded-lg bg-slate-800/70 border-l-2 border-amber-400">
+              <strong class="text-white">Highest Retention Depth:</strong> Eastern Cape (13.86 min/viewer) & Free State (13.55 min/viewer) lead engagement per user.
+            </li>
+            <li class="p-2.5 rounded-lg bg-slate-800/70 border-l-2 border-rose-400">
+              <strong class="text-white">Midweek & Data Notes:</strong> Limpopo spikes on Wed (25.8% of its weekly hours); "None" province accounts for 36.3 hrs (2.4%).
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Day x Province Heatmap -->
+    <section class="card p-5 overflow-x-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-semibold text-white">Province × Day Intensity Matrix</h2>
+        <span id="heatmapSubtitle" class="text-xs text-slate-400">Showing Watch Hours</span>
+      </div>
+      <table class="w-full text-xs text-left border-collapse min-w-[700px]">
+        <thead>
+          <tr class="text-slate-400 border-b border-slate-800">
+            <th class="py-2 px-3">Province</th>
+            <th class="py-2 px-2 text-right">Mon</th>
+            <th class="py-2 px-2 text-right">Tue</th>
+            <th class="py-2 px-2 text-right">Wed</th>
+            <th class="py-2 px-2 text-right">Thu</th>
+            <th class="py-2 px-2 text-right">Fri</th>
+            <th class="py-2 px-2 text-right">Sat</th>
+            <th class="py-2 px-2 text-right">Sun</th>
+            <th class="py-2 px-3 text-right">Total / Avg</th>
+          </tr>
+        </thead>
+        <tbody id="heatmapBody" class="divide-y divide-slate-800/60"></tbody>
+      </table>
+    </section>
+
+    <!-- Raw Data Explorer -->
+    <section class="card p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <h2 class="text-sm font-semibold text-white">Filtered Records Explorer</h2>
+        <input id="searchInput" type="text" placeholder="Search province or day..." class="bg-slate-800 border border-slate-700 text-xs text-white rounded-lg px-3 py-1.5 w-full sm:w-64 focus:outline-none focus:border-sky-500" />
+      </div>
+      <div class="overflow-x-auto max-h-80">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="sticky top-0 bg-slate-900 text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="py-2 px-3">Day</th>
+              <th class="py-2 px-3">Province</th>
+              <th class="py-2 px-3 text-right">Viewers</th>
+              <th class="py-2 px-3 text-right">View Records</th>
+              <th class="py-2 px-3 text-right">Watch Hours</th>
+              <th class="py-2 px-3 text-right">Total Seconds</th>
+              <th class="py-2 px-3 text-right">Avg Min / Viewer</th>
+              <th class="py-2 px-3 text-right">Avg Min / Record</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-800/60"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const rawCsv = `day_name,Province,viewers,view_records,total_seconds
+Fri,Gauteng,423,558,327494
+Fri,Western Cape,229,328,159677
+Fri,Kwazulu Natal,125,166,120791
+Fri,Eastern Cape,96,145,76369
+Fri,Mpumalanga,107,142,69173
+Fri,North West,49,62,39523
+Fri,Limpopo,83,109,38305
+Fri,Free State,34,45,30627
+Fri,Northern Cape,27,44,21787
+Fri,None,35,41,12291
+Mon,Gauteng,283,355,122570
+Mon,Western Cape,151,176,94671
+Mon,Kwazulu Natal,66,83,48029
+Mon,Mpumalanga,89,113,47999
+Mon,Eastern Cape,39,52,27077
+Mon,Free State,26,34,25698
+Mon,Limpopo,48,61,23365
+Mon,North West,30,37,18843
+Mon,None,28,31,8651
+Mon,Northern Cape,20,31,6624
+Sat,Gauteng,432,591,395913
+Sat,Western Cape,261,358,283107
+Sat,Kwazulu Natal,110,146,91760
+Sat,Eastern Cape,89,123,88749
+Sat,Mpumalanga,112,151,62033
+Sat,Limpopo,88,110,59631
+Sat,Free State,39,45,34559
+Sat,North West,41,53,29254
+Sat,None,41,49,16749
+Sat,Northern Cape,19,29,15059
+Sun,Gauteng,368,492,252964
+Sun,Western Cape,208,273,134439
+Sun,Kwazulu Natal,127,161,82430
+Sun,Eastern Cape,62,84,65573
+Sun,Limpopo,66,92,39630
+Sun,Mpumalanga,110,140,36558
+Sun,None,31,36,33523
+Sun,North West,42,55,20080
+Sun,Free State,31,40,14189
+Sun,Northern Cape,20,24,3837
+Thu,Gauteng,435,557,285042
+Thu,Western Cape,216,271,181247
+Thu,Mpumalanga,97,126,114325
+Thu,Kwazulu Natal,123,151,79121
+Thu,Limpopo,94,124,65012
+Thu,Eastern Cape,71,95,45663
+Thu,Free State,35,47,27150
+Thu,North West,35,45,19322
+Thu,None,21,23,11023
+Thu,Northern Cape,22,31,9917
+Tue,Gauteng,394,508,285566
+Tue,Western Cape,175,221,130668
+Tue,Kwazulu Natal,117,143,77579
+Tue,Limpopo,72,92,53507
+Tue,Eastern Cape,70,99,50139
+Tue,Mpumalanga,90,113,49258
+Tue,Free State,35,43,30125
+Tue,Northern Cape,19,31,20844
+Tue,North West,28,37,12818
+Tue,None,25,34,8263
+Wed,Gauteng,437,591,323478
+Wed,Western Cape,176,218,97378
+Wed,Limpopo,128,175,97345
+Wed,Mpumalanga,109,132,91240
+Wed,Kwazulu Natal,124,151,69894
+Wed,Eastern Cape,71,90,60685
+Wed,None,42,49,40015
+Wed,Free State,32,38,26282
+Wed,Northern Cape,24,40,21546
+Wed,North West,48,55,16720`;
+
+    const dayOrder = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const data = rawCsv.trim().split('\n').slice(1).map(line => {
+      const [day_name, Province, viewers, view_records, total_seconds] = line.split(',');
+      return {
+        day_name,
+        Province,
+        viewers: +viewers,
+        view_records: +view_records,
+        total_seconds: +total_seconds
+      };
+    });
+
+    const provinces = [...new Set(data.map(d => d.Province))];
+    const dayFilter = document.getElementById('dayFilter');
+    const provinceFilter = document.getElementById('provinceFilter');
+    const heatmapMetric = document.getElementById('heatmapMetric');
+    const searchInput = document.getElementById('searchInput');
+
+    dayOrder.forEach(d => dayFilter.add(new Option(d, d)));
+    provinces.sort().forEach(p => provinceFilter.add(new Option(p, p)));
+
+    let dailyChart, provinceChart, engagementChart;
+
+    function fmtNum(n) { return n.toLocaleString('en-US'); }
+
+    function updateDashboard() {
+      const selDay = dayFilter.value;
+      const selProv = provinceFilter.value;
+      const search = searchInput.value.trim().toLowerCase();
+
+      const filtered = data.filter(r =>
+        (selDay === 'ALL' || r.day_name === selDay) &&
+        (selProv === 'ALL' || r.Province === selProv)
+      );
+
+      // KPIs
+      const totSec = filtered.reduce((s, r) => s + r.total_seconds, 0);
+      const totViewers = filtered.reduce((s, r) => s + r.viewers, 0);
+      const totRecords = filtered.reduce((s, r) => s + r.view_records, 0);
+      const totHours = totSec / 3600;
+      const avgMinViewer = totViewers ? (totSec / totViewers) / 60 : 0;
+      const avgMinRecord = totRecords ? (totSec / totRecords) / 60 : 0;
+      const recPerViewer = totViewers ? totRecords / totViewers : 0;
+
+      // Best day in filtered
+      const byDay = dayOrder.map(d => {
+        const rows = filtered.filter(r => r.day_name === d);
+        return {
+          day: d,
+          viewers: rows.reduce((s, r) => s + r.viewers, 0),
+          records: rows.reduce((s, r) => s + r.view_records, 0),
+          seconds: rows.reduce((s, r) => s + r.total_seconds, 0)
+        };
+      });
+      const topDayObj = [...byDay].sort((a, b) => b.seconds - a.seconds)[0];
+
+      document.getElementById('kpiHours').textContent = `${totHours.toFixed(1)} hrs`;
+      document.getElementById('kpiSeconds').textContent = `${fmtNum(totSec)} total seconds`;
+      document.getElementById('kpiViewers').textContent = fmtNum(totViewers);
+      document.getElementById('kpiTopDay').textContent = topDayObj ? `Peak: ${topDayObj.day} (${(topDayObj.seconds/3600).toFixed(1)} hrs)` : '—';
+      document.getElementById('kpiRecords').textContent = fmtNum(totRecords);
+      document.getElementById('kpiRecPerViewer').textContent = `${recPerViewer.toFixed(2)} records/viewer`;
+      document.getElementById('kpiAvgViewer').textContent = `${avgMinViewer.toFixed(2)} min`;
+      document.getElementById('kpiAvgRecord').textContent = `${avgMinRecord.toFixed(2)} min`;
+
+      // Daily Chart
+      if (dailyChart) dailyChart.destroy();
+      dailyChart = new Chart(document.getElementById('dailyChart'), {
+        type: 'bar',
+        data: {
+          labels: byDay.map(d => d.day),
+          datasets: [
+            {
+              label: 'Watch Hours',
+              data: byDay.map(d => +(d.seconds / 3600).toFixed(1)),
+              backgroundColor: 'rgba(56, 189, 248, 0.75)',
+              borderRadius: 6,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Viewers',
+              data: byDay.map(d => d.viewers),
+              type: 'line',
+              borderColor: '#34d399',
+              backgroundColor: '#34d399',
+              tension: 0.3,
+              borderWidth: 2.5,
+              pointRadius: 4,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+            y: { position: 'left', ticks: { color: '#38bdf8' }, grid: { color: '#1e293b' }, title: { display: true, text: 'Hours', color: '#38bdf8', font: { size: 11 } } },
+            y1: { position: 'right', ticks: { color: '#34d399' }, grid: { drawOnChartArea: false }, title: { display: true, text: 'Viewers', color: '#34d399', font: { size: 11 } } }
+          }
+        }
+      });
+
+      // Province Aggregation
+      const byProv = provinces.map(p => {
+        const rows = filtered.filter(r => r.Province === p);
+        const viewers = rows.reduce((s, r) => s + r.viewers, 0);
+        const records = rows.reduce((s, r) => s + r.view_records, 0);
+        const seconds = rows.reduce((s, r) => s + r.total_seconds, 0);
+        return {
+          province: p,
+          viewers,
+          records,
+          seconds,
+          hours: seconds / 3600,
+          avgMinViewer: viewers ? (seconds / viewers) / 60 : 0,
+          recPerViewer: viewers ? records / viewers : 0
+        };
+      }).filter(p => p.seconds > 0).sort((a, b) => b.seconds - a.seconds);
+
+      if (provinceChart) provinceChart.destroy();
+      provinceChart = new Chart(document.getElementById('provinceChart'), {
+        type: 'bar',
+        data: {
+          labels: byProv.map(p => p.province),
+          datasets: [{
+            label: 'Watch Hours',
+            data: byProv.map(p => +p.hours.toFixed(1)),
+            backgroundColor: byProv.map((_, i) => i === 0 ? '#38bdf8' : i === 1 ? '#6366f1' : '#334155'),
+            borderRadius: 5
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+            y: { ticks: { color: '#cbd5e1', font: { size: 11 } }, grid: { display: false } }
+          }
+        }
+      });
+
+      // Engagement Chart
+      const engSorted = [...byProv].sort((a, b) => b.avgMinViewer - a.avgMinViewer);
+      if (engagementChart) engagementChart.destroy();
+      engagementChart = new Chart(document.getElementById('engagementChart'), {
+        type: 'bar',
+        data: {
+          labels: engSorted.map(p => p.province),
+          datasets: [
+            {
+              label: 'Avg Min / Viewer',
+              data: engSorted.map(p => +p.avgMinViewer.toFixed(2)),
+              backgroundColor: 'rgba(251, 191, 36, 0.78)',
+              borderRadius: 5,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Records / Viewer',
+              data: engSorted.map(p => +p.recPerViewer.toFixed(2)),
+              type: 'line',
+              borderColor: '#f472b6',
+              backgroundColor: '#f472b6',
+              borderWidth: 2.5,
+              pointRadius: 4,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' } },
+            y: { position: 'left', ticks: { color: '#fbbf24' }, grid: { color: '#1e293b' }, title: { display: true, text: 'Minutes', color: '#fbbf24', font: { size: 11 } } },
+            y1: { position: 'right', ticks: { color: '#f472b6' }, grid: { drawOnChartArea: false }, min: 1.0, max: 1.7, title: { display: true, text: 'Sessions/Viewer', color: '#f472b6', font: { size: 11 } } }
+          }
+        }
+      });
+
+      // Heatmap
+      renderHeatmap();
+
+      // Table
+      const tableRows = filtered.filter(r =>
+        !search ||
+        r.Province.toLowerCase().includes(search) ||
+        r.day_name.toLowerCase().includes(search)
+      ).sort((a, b) => b.total_seconds - a.total_seconds);
+
+      document.getElementById('tableBody').innerHTML = tableRows.map(r => `
+        <tr class="hover:bg-slate-800/50">
+          <td class="py-2 px-3 font-medium text-sky-300">${r.day_name}</td>
+          <td class="py-2 px-3 text-slate-200">${r.Province}</td>
+          <td class="py-2 px-3 text-right">${fmtNum(r.viewers)}</td>
+          <td class="py-2 px-3 text-right">${fmtNum(r.view_records)}</td>
+          <td class="py-2 px-3 text-right font-medium text-white">${(r.total_seconds/3600).toFixed(1)}</td>
+          <td class="py-2 px-3 text-right text-slate-400">${fmtNum(r.total_seconds)}</td>
+          <td class="py-2 px-3 text-right text-amber-300">${((r.total_seconds/r.viewers)/60).toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-emerald-300">${((r.total_seconds/r.view_records)/60).toFixed(2)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderHeatmap() {
+      const metric = heatmapMetric.value;
+      const labels = {
+        hours: 'Showing Watch Hours',
+        viewers: 'Showing Viewers',
+        view_records: 'Showing View Records',
+        avg_min_viewer: 'Showing Avg Minutes per Viewer'
+      };
+      document.getElementById('heatmapSubtitle').textContent = labels[metric];
+
+      function getVal(row) {
+        if (!row) return 0;
+        if (metric === 'hours') return row.total_seconds / 3600;
+        if (metric === 'viewers') return row.viewers;
+        if (metric === 'view_records') return row.view_records;
+        return (row.total_seconds / row.viewers) / 60;
+      }
+
+      const provTotals = provinces.map(p => {
+        const rows = data.filter(d => d.Province === p);
+        const totSec = rows.reduce((s, r) => s + r.total_seconds, 0);
+        return { province: p, totSec, rows };
+      }).sort((a, b) => b.totSec - a.totSec);
+
+      const allVals = data.map(getVal);
+      const minV = Math.min(...allVals);
+      const maxV = Math.max(...allVals);
+
+      document.getElementById('heatmapBody').innerHTML = provTotals.map(pt => {
+        const cells = dayOrder.map(day => {
+          const row = pt.rows.find(r => r.day_name === day);
+          const v = getVal(row);
+          const norm = maxV > minV ? (v - minV) / (maxV - minV) : 0;
+          const alpha = (0.08 + norm * 0.65).toFixed(2);
+          const txt = metric === 'hours' || metric === 'avg_min_viewer' ? v.toFixed(1) : fmtNum(v);
+          return `<td class="py-2 px-2 text-right font-mono heat-cell" style="background-color: rgba(14, 165, 233, ${alpha});">${txt}</td>`;
+        }).join('');
+
+        const totV = pt.rows.reduce((s, r) => s + r.viewers, 0);
+        const totR = pt.rows.reduce((s, r) => s + r.view_records, 0);
+        const summary = metric === 'hours' ? (pt.totSec / 3600).toFixed(1)
+          : metric === 'viewers' ? fmtNum(totV)
+          : metric === 'view_records' ? fmtNum(totR)
+          : ((pt.totSec / totV) / 60).toFixed(1);
+
+        return `
+          <tr>
+            <td class="py-2 px-3 font-medium text-slate-200 whitespace-nowrap">${pt.province}</td>
+            ${cells}
+            <td class="py-2 px-3 text-right font-semibold text-sky-300 bg-slate-800/40">${summary}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    [dayFilter, provinceFilter, heatmapMetric].forEach(el => el.addEventListener('change', updateDashboard));
+    searchInput.addEventListener('input', updateDashboard);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      dayFilter.value = 'ALL';
+      provinceFilter.value = 'ALL';
+      heatmapMetric.value = 'hours';
+      searchInput.value = '';
+      updateDashboard();
+    });
+
+    updateDashboard();
+  </script>
+</body>
+</html>
